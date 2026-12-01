@@ -18,6 +18,8 @@ import com.scalar.dl.ledger.config.ServerConfig;
 import com.scalar.dl.ledger.config.ServersHmacAuthenticatable;
 import com.scalar.dl.ledger.contract.ContractLoader;
 import com.scalar.dl.ledger.contract.ContractManager;
+import com.scalar.dl.ledger.contract.ContractValidationFallbackPolicy;
+import com.scalar.dl.ledger.contract.DisabledContractValidationFallbackPolicy;
 import com.scalar.dl.ledger.crypto.AuditorKeyValidator;
 import com.scalar.dl.ledger.crypto.CertificateManager;
 import com.scalar.dl.ledger.crypto.Cipher;
@@ -46,6 +48,7 @@ import com.scalar.dl.ledger.database.scalardb.TamperEvidentAssetComposer;
 import com.scalar.dl.ledger.database.scalardb.TransactionStateManager;
 import com.scalar.dl.ledger.function.FunctionLoader;
 import com.scalar.dl.ledger.function.FunctionManager;
+import com.scalar.dl.ledger.namespace.DefaultNamespaceContractExecutionChecker;
 import com.scalar.dl.ledger.namespace.NamespaceManager;
 import java.security.PermissionCollection;
 import java.security.Permissions;
@@ -108,6 +111,28 @@ public class LedgerModule extends AbstractModule {
   @Provides
   LedgerConfig provideLedgerConfig() {
     return config;
+  }
+
+  /**
+   * The fallback validation of registered contracts is allowed only in the namespaces created for
+   * import, and only when the Auditor is enabled so that a replaced contract is detected.
+   */
+  @Provides
+  @Singleton
+  ContractValidationFallbackPolicy provideContractValidationFallbackPolicy(
+      NamespaceManager namespaceManager) {
+    if (!config.isAuditorEnabled()) {
+      return new DisabledContractValidationFallbackPolicy();
+    }
+    return namespaceManager::isImported;
+  }
+
+  @Provides
+  @Singleton
+  DefaultNamespaceContractExecutionChecker provideDefaultNamespaceContractExecutionChecker(
+      NamespaceManager namespaceManager) {
+    return new DefaultNamespaceContractExecutionChecker(
+        config.isDefaultNamespaceContractExecutionEnabled(), namespaceManager);
   }
 
   @Provides
