@@ -40,19 +40,6 @@ public class ContractManager {
   private final ContractValidationFallbackPolicy fallbackPolicy;
   private final ConcurrentMap<String, Cache<ContractEntry.Key, Object>> recentlyValidatedCaches;
 
-  /**
-   * Constructs a {@code ContractManager} that does not allow the fallback validation of registered
-   * contracts.
-   *
-   * @param registry a {@link ContractRegistry}
-   * @param loader a {@link ContractLoader}
-   * @param clientKeyValidator a {@link ClientKeyValidator}
-   */
-  public ContractManager(
-      ContractRegistry registry, ContractLoader loader, ClientKeyValidator clientKeyValidator) {
-    this(registry, loader, clientKeyValidator, new DisabledContractValidationFallbackPolicy());
-  }
-
   @Inject
   public ContractManager(
       ContractRegistry registry,
