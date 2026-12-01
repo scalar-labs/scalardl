@@ -8,7 +8,7 @@ FROM ghcr.io/grpc-ecosystem/grpc-health-probe:v0.4.63@sha256:1d6cc5716f1c80cbcf9
 # - https://github.com/orgs/scalar-labs/packages/container/package/jre21-ubi
 # You can confirm the digest with:
 #   docker buildx imagetools inspect ghcr.io/scalar-labs/jre21-ubi:<TAG>
-FROM ghcr.io/scalar-labs/jre21-ubi:21.0.13.1_2.202611240310@sha256:895e40fda8490adedf75bb7ac0d91868ef6e90a436b411d196782035d73bc0f1
+FROM ghcr.io/scalar-labs/jre21-ubi:21.0.13.1_2.202612010442@sha256:107e57dae0ffb3748f973cf59b27dc52fb04e8b47644b5b78eea504a05205180
 
 RUN groupadd -r --gid 201 scalar \
  && useradd -r --uid 201 -g scalar -s /usr/sbin/nologin scalar
