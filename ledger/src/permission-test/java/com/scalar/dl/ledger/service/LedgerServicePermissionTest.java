@@ -3,6 +3,7 @@ package com.scalar.dl.ledger.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.AdditionalMatchers.aryEq;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -10,14 +11,22 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.scalar.db.api.DistributedStorage;
+import com.scalar.db.api.DistributedStorageAdmin;
+import com.scalar.db.api.DistributedTransactionAdmin;
+import com.scalar.db.api.Get;
+import com.scalar.db.api.Result;
 import com.scalar.db.config.DatabaseConfig;
 import com.scalar.dl.ledger.config.LedgerConfig;
 import com.scalar.dl.ledger.contract.ContractEntry;
 import com.scalar.dl.ledger.contract.ContractExecutor;
 import com.scalar.dl.ledger.contract.ContractLoader;
 import com.scalar.dl.ledger.contract.ContractManager;
+import com.scalar.dl.ledger.contract.ContractValidationFallbackPolicy;
+import com.scalar.dl.ledger.contract.DisabledContractValidationFallbackPolicy;
 import com.scalar.dl.ledger.crypto.AuditorKeyValidator;
 import com.scalar.dl.ledger.crypto.CertificateEntry;
 import com.scalar.dl.ledger.crypto.CertificateManager;
@@ -27,10 +36,15 @@ import com.scalar.dl.ledger.crypto.DigitalSignatureValidator;
 import com.scalar.dl.ledger.crypto.SecretManager;
 import com.scalar.dl.ledger.database.ContractRegistry;
 import com.scalar.dl.ledger.database.Ledger;
+import com.scalar.dl.ledger.database.NamespaceRegistry;
 import com.scalar.dl.ledger.database.Transaction;
 import com.scalar.dl.ledger.database.TransactionManager;
+import com.scalar.dl.ledger.database.scalardb.LedgerNamespaceRegistry;
+import com.scalar.dl.ledger.database.scalardb.ScalarNamespaceResolver;
 import com.scalar.dl.ledger.function.FunctionManager;
 import com.scalar.dl.ledger.model.ContractExecutionRequest;
+import com.scalar.dl.ledger.model.ContractRegistrationRequest;
+import com.scalar.dl.ledger.namespace.DefaultNamespaceContractExecutionChecker;
 import com.scalar.dl.ledger.namespace.NamespaceManager;
 import com.scalar.dl.ledger.statemachine.DeprecatedLedger;
 import com.scalar.dl.ledger.statemachine.DeserializationType;
@@ -42,6 +56,7 @@ import java.security.AccessController;
 import java.security.PrivilegedAction;
 import java.security.ProtectionDomain;
 import java.util.Collections;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -75,6 +90,7 @@ public class LedgerServicePermissionTest {
   static final String AMOUNT_ATTRIBUTE_NAME = "amount";
   private static final String NONCE_ATTRIBUTE_NAME = "nonce";
   private static final String ENTITY_ID = "entity_id";
+  private static final String NAMESPACE = "namespace1";
   private static final int KEY_VERSION = 1;
   @Mock private TransactionManager transactionManager;
   @Mock private Transaction transaction;
@@ -106,6 +122,11 @@ public class LedgerServicePermissionTest {
   }
 
   private LedgerService createService(ProtectionDomain protectionDomain) {
+    return createService(protectionDomain, new DisabledContractValidationFallbackPolicy());
+  }
+
+  private LedgerService createService(
+      ProtectionDomain protectionDomain, ContractValidationFallbackPolicy fallbackPolicy) {
     Properties props = new Properties();
     props.setProperty(DatabaseConfig.CONTACT_POINTS, "localhost");
     props.setProperty(LedgerConfig.PROOF_ENABLED, "false");
@@ -119,7 +140,7 @@ public class LedgerServicePermissionTest {
               return null;
             });
     ContractManager contractManager =
-        new ContractManager(registry, contractLoader.get(), clientKeyValidator);
+        new ContractManager(registry, contractLoader.get(), clientKeyValidator, fallbackPolicy);
     ContractExecutor contractExecutor =
         new ContractExecutor(config, contractManager, functionManager, transactionManager);
     return new LedgerService(
@@ -129,7 +150,8 @@ public class LedgerServicePermissionTest {
         clientKeyValidator,
         auditorKeyValidator,
         contractExecutor,
-        functionManager);
+        functionManager,
+        new DefaultNamespaceContractExecutionChecker(true, namespaceManager));
   }
 
   private static ProtectionDomain createActualProtectionDomain() {
@@ -251,6 +273,91 @@ public class LedgerServicePermissionTest {
 
     // Act assert
     assertThatCode(() -> service.execute(request)).doesNotThrowAnyException();
+  }
+
+  /**
+   * The callee is validated as a contract signed for the default namespace, which makes the Ledger
+   * check whether the namespace is marked as imported while the caller is on the stack. The mocked
+   * ScalarDB calls do a permission-checked operation as a database driver does when it establishes
+   * a connection, so this fails unless the calls in the namespace registry are privileged.
+   */
+  @Test
+  public void execute_GoodContractCallingContractValidatedWithFallback_ShouldExecuteBothContracts()
+      throws Exception {
+    // Arrange
+    Result namespaceEntry = mock(Result.class);
+    when(namespaceEntry.contains(anyString())).thenReturn(true);
+    when(namespaceEntry.isNull(anyString())).thenReturn(false);
+    when(namespaceEntry.getBoolean(anyString())).thenReturn(true);
+    DistributedStorage storage = mock(DistributedStorage.class);
+    DistributedStorageAdmin storageAdmin = mock(DistributedStorageAdmin.class);
+    when(storageAdmin.tableExists(anyString(), anyString()))
+        .thenAnswer(
+            invocation -> {
+              System.getProperty("user.dir");
+              return true;
+            });
+    when(storage.get(any(Get.class)))
+        .thenAnswer(
+            invocation -> {
+              System.getProperty("user.dir");
+              return Optional.of(namespaceEntry);
+            });
+    Properties props = new Properties();
+    props.setProperty(DatabaseConfig.CONTACT_POINTS, "localhost");
+    NamespaceRegistry namespaceRegistry =
+        new LedgerNamespaceRegistry(
+            new LedgerConfig(props),
+            storage,
+            storageAdmin,
+            mock(DistributedTransactionAdmin.class),
+            mock(ScalarNamespaceResolver.class),
+            Collections.emptySet());
+    service = createService(new ProtectionDomain(null, null), namespaceRegistry::isImported);
+
+    JsonObject argument = prepareArgument(SIMPLE_CONTRACT_ID);
+    CertificateEntry.Key certKey = new CertificateEntry.Key(ENTITY_ID, KEY_VERSION);
+    ContractEntry callerEntry =
+        prepareContractEntry(CALLER_CONTRACT_ID, CALLER_CONTRACT_NAME, certKey);
+    ContractEntry simpleEntry =
+        prepareContractEntry(SIMPLE_CONTRACT_ID, SIMPLE_CONTRACT_NAME, certKey);
+    byte[] serialized =
+        ContractExecutionRequest.serialize(
+            CALLER_CONTRACT_ID, argument.toString(), NAMESPACE, ENTITY_ID, KEY_VERSION);
+    ContractExecutionRequest request =
+        new ContractExecutionRequest(
+            UUID.randomUUID().toString(),
+            CALLER_CONTRACT_ID,
+            argument.toString(),
+            Collections.emptyList(),
+            null,
+            NAMESPACE,
+            ENTITY_ID,
+            KEY_VERSION,
+            signer.sign(serialized),
+            null);
+    ContractEntry.Key key1 = new ContractEntry.Key(CALLER_CONTRACT_ID, certKey);
+    ContractEntry.Key key2 = new ContractEntry.Key(SIMPLE_CONTRACT_ID, certKey);
+    when(registry.lookup(anyString(), eq(key1))).thenReturn(callerEntry);
+    when(registry.lookup(anyString(), eq(key2))).thenReturn(simpleEntry);
+    // The callee is not signed for the namespace
+    byte[] calleeSignedForNamespace =
+        ContractRegistrationRequest.serialize(
+            SIMPLE_CONTRACT_ID,
+            SIMPLE_CONTRACT_NAME,
+            simpleEntry.getByteCode(),
+            null,
+            NAMESPACE,
+            ENTITY_ID,
+            KEY_VERSION);
+    when(validator.validate(aryEq(calleeSignedForNamespace), any())).thenReturn(false);
+    ledger = prepareLedger(request);
+    doNothing().when(ledger).put(anyString(), any(JsonObject.class));
+
+    // Act assert
+    assertThatCode(() -> service.execute(request)).doesNotThrowAnyException();
+    verify(storageAdmin).tableExists(anyString(), anyString());
+    verify(storage).get(any(Get.class));
   }
 
   @Test
