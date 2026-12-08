@@ -8,6 +8,7 @@ on:
 jobs:
   call-storage-compatibility-check:
     strategy:
+      fail-fast: false
       max-parallel: 1
       matrix:
         target-ref: [master, 3]
