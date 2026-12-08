@@ -75,7 +75,7 @@ subprojects {
         stefanbirknerSystemLambdaVersion = '1.2.1'
         googleJavaFormatVersion = '1.33.0'
         bouncyCastleCryptoVersion = '1.87'
-        partiqlVersion = '1.7.0'
+        partiqlVersion = '1.8.0'
 
         dockerVersion = project.properties['dockerVersion'] ?: project.version
     }
