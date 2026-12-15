@@ -26,7 +26,7 @@ jobs:
           21
 
     - name: Setup Gradle
-      uses: gradle/actions/setup-gradle@v6
+      uses: gradle/actions/setup-gradle@v6.5.0
 
     - name: Prepare
       run: sudo mkdir -m 777 /var/log/scalar
@@ -80,7 +80,7 @@ jobs:
             21
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Run integration tests
         run: >-
@@ -115,7 +115,7 @@ jobs:
             21
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Run integration tests
         run: >-
@@ -143,7 +143,7 @@ jobs:
             21
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Build Docker images
         run: ./gradlew :ledger:docker
@@ -183,7 +183,7 @@ jobs:
             21
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Get the project version
         id: set-version
@@ -253,7 +253,7 @@ jobs:
             21
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Get the project version
         id: set-version
@@ -323,7 +323,7 @@ jobs:
             21
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Get the project version
         id: set-version
@@ -385,7 +385,7 @@ jobs:
             21
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Prepare
         run: sudo mkdir -m 777 /var/log/scalar
