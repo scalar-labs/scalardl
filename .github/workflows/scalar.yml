@@ -195,6 +195,11 @@ jobs:
           - 3306:3306
 
     steps:
+      # Ledger runs on the host network, and its ports are in the ephemeral port range.
+      # Reserve them so that an outgoing connection never takes one of them as its local port.
+      - name: Reserve the ports of Ledger from the ephemeral port range
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=50051-50053
+
       - uses: actions/checkout@v7
 
       - name: Set up JDK 8 and 21
@@ -265,6 +270,11 @@ jobs:
           - 3306:3306
 
     steps:
+      # Ledger runs on the host network, and its ports are in the ephemeral port range.
+      # Reserve them so that an outgoing connection never takes one of them as its local port.
+      - name: Reserve the ports of Ledger from the ephemeral port range
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=50051-50053
+
       - uses: actions/checkout@v7
 
       - name: Set up JDK 8 and 21
@@ -335,6 +345,11 @@ jobs:
           - 3306:3306
 
     steps:
+      # Ledger runs on the host network, and its ports are in the ephemeral port range.
+      # Reserve them so that an outgoing connection never takes one of them as its local port.
+      - name: Reserve the ports of Ledger from the ephemeral port range
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=50051-50053
+
       - uses: actions/checkout@v7
 
       - name: Set up JDK 8 and 21
