@@ -13,14 +13,11 @@ ADD --checksum=sha256:${DOCKERIZE_SHA256} \
 RUN tar -xzf /tmp/dockerize.tar.gz dockerize \
  && ./dockerize --version
 
-# You can see sha256 hash in the following page:
-# - https://hub.docker.com/_/eclipse-temurin/tags
-FROM eclipse-temurin:21.0.13.1_2-jre-resolute@sha256:4249bd74371ea0e4b7d40da7f1d4354a894be80812abf7e4ea5bdd421dc3f6c8
-
-RUN export DEBIAN_FRONTEND=noninteractive \
- && apt-get update \
- && apt-get upgrade -y --no-install-recommends \
- && rm -rf /var/lib/apt/lists/*
+# Scalar managed base image:
+# - https://github.com/orgs/scalar-labs/packages/container/package/jre21
+# You can confirm the digest with:
+#   docker buildx imagetools inspect ghcr.io/scalar-labs/jre21:<TAG>
+FROM ghcr.io/scalar-labs/jre21:21.0.13.1_2.202612010455@sha256:c70a77453dc718e5fc22192ea6e6f0e4b0172e1b3d11ad0d4f00fc72eb96a422
 
 COPY --chown=0:0 --from=tools dockerize /usr/local/bin/
 
