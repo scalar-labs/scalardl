@@ -2,7 +2,7 @@
 # - https://kubernetes.io/blog/2018/10/01/health-checking-grpc-servers-on-kubernetes/
 # You can confirm the digest with:
 #   docker buildx imagetools inspect ghcr.io/grpc-ecosystem/grpc-health-probe:<TAG>
-FROM ghcr.io/grpc-ecosystem/grpc-health-probe:v0.4.64@sha256:d2a1e6ee25c7c16a7b4f259a95b00cd1c0c55d005a873254d35a88f4fd4db491 AS grpc-health-probe
+FROM ghcr.io/grpc-ecosystem/grpc-health-probe:v0.4.65@sha256:f001ffa19b799e0e4b4e1f5aaffd01c0f5545cf154b72950e2099815970b4065 AS grpc-health-probe
 
 # Scalar managed base image:
 # - https://github.com/orgs/scalar-labs/packages/container/package/jre21-ubi
