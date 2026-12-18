@@ -32,10 +32,16 @@ public class LedgerContainer extends GenericContainer<LedgerContainer> {
 
   public static final int PORT = 50051;
   public static final int PRIVILEGED_PORT = 50052;
+  public static final int ADMIN_PORT = 50053;
   public static final String DEFAULT_IMAGE =
       "ghcr.io/scalar-labs/scalardl-ledger:" + ScalarDlBuildInfo.getVersion();
 
   private static final String PROPERTIES_PATH = "/scalar/ledger/ledger.properties";
+  // The server ports are in the Linux ephemeral port range (32768-60999), so an outgoing connection
+  // made at startup, such as one to the database, can take one of them as its local port, and the
+  // server then fails to bind it. Reserve them so that they are never used as ephemeral ports in
+  // the container. The admin port is not exposed, but the Ledger still binds it.
+  private static final String RESERVED_PORTS = PORT + "-" + ADMIN_PORT;
 
   private StorageConfig storageConfig;
   private AuthenticationMethod authenticationMethod;
@@ -57,6 +63,11 @@ public class LedgerContainer extends GenericContainer<LedgerContainer> {
     withAccessToHost(true); // Enable access to host services
     withExposedPorts(PORT, PRIVILEGED_PORT);
     waitingFor(new GrpcHealthWaitStrategy(PORT));
+    withCreateContainerCmdModifier(
+        cmd ->
+            cmd.getHostConfig()
+                .withSysctls(
+                    Collections.singletonMap("net.ipv4.ip_local_reserved_ports", RESERVED_PORTS)));
   }
 
   /**
