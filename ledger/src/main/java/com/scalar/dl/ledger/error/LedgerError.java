@@ -223,6 +223,12 @@ public enum LedgerError implements ScalarDlError {
       "The transaction manager '%s' is not supported. The supported transaction managers are: %s.",
       "",
       "Set the transaction manager configuration property to one of the supported values."),
+  CONFIG_DISABLING_DIRECT_ASSET_ACCESS_NOT_SUPPORTED(
+      StatusCode.INVALID_ARGUMENT,
+      "012",
+      "%s is set to false, but this Ledger has been run with it set to true (recorded at %s in the %s table). Disabling direct asset access after it has been enabled is not supported because the asset metadata is not maintained while it is enabled.",
+      "",
+      "Set scalar.dl.ledger.direct_asset_access.enabled back to true."),
 
   //
   // Errors for DATABASE_ERROR(500)
@@ -297,6 +303,24 @@ public enum LedgerError implements ScalarDlError {
       StatusCode.DATABASE_ERROR,
       "012",
       "Finishing the transaction failed. Details: %s",
+      "",
+      "Check the error details in the logs and verify your database configuration and connection."),
+  READING_CONFIG_FAILED(
+      StatusCode.DATABASE_ERROR,
+      "013",
+      "Reading the config table failed. Details: %s",
+      "",
+      "Check the error details in the logs and verify your database configuration and connection."),
+  CREATING_CONFIG_TABLE_FAILED(
+      StatusCode.DATABASE_ERROR,
+      "014",
+      "Creating the config table failed. Details: %s",
+      "",
+      "Check that the database account has the privilege to create tables, and verify your database configuration and connection."),
+  WRITING_CONFIG_FAILED(
+      StatusCode.DATABASE_ERROR,
+      "015",
+      "Writing to the config table failed. Details: %s",
       "",
       "Check the error details in the logs and verify your database configuration and connection."),
 

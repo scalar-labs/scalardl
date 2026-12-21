@@ -3,6 +3,7 @@ package com.scalar.dl.ledger.server;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 import com.scalar.dl.ledger.config.LedgerConfig;
+import com.scalar.dl.ledger.database.scalardb.LedgerConfigGuard;
 import java.io.File;
 import java.io.IOException;
 import java.util.concurrent.Callable;
@@ -28,6 +29,8 @@ public class LedgerServer implements Callable<Integer> {
   private void startLedger() throws IOException, InterruptedException {
     LedgerConfig config = new LedgerConfig(new File(properties));
     Injector injector = Guice.createInjector(new LedgerServerModule(config));
+    // Reject an unsupported configuration change before serving any request.
+    injector.getInstance(LedgerConfigGuard.class).check();
     BaseServer server = new BaseServer(injector, config);
 
     server.start(LedgerService.class);

@@ -26,6 +26,7 @@ public class LedgerTestCluster extends AbstractTestCluster {
   private LedgerContainer ledger;
   private boolean nonPrivilegedPortFunctionRegistrationEnabled = false;
   private boolean defaultNamespaceContractExecutionEnabled = true;
+  private boolean directAssetAccessEnabled = false;
 
   /**
    * Creates a test cluster with default settings.
@@ -84,13 +85,36 @@ public class LedgerTestCluster extends AbstractTestCluster {
     return this;
   }
 
+  /**
+   * Enables direct asset access on the Ledger.
+   *
+   * @return This cluster instance
+   */
+  public LedgerTestCluster withDirectAssetAccessEnabled() {
+    this.directAssetAccessEnabled = true;
+    return this;
+  }
+
   @Override
-  @SuppressWarnings("resource")
   protected void startContainers() {
     // Create Ledger schema before starting the container (matches production deployment order)
     createLedgerSchema();
 
-    ledger = new LedgerContainer(ledgerImage);
+    ledger = createLedgerContainer();
+    ledger.start();
+    logger.info("Ledger container started on port {}", ledger.getPort());
+  }
+
+  /**
+   * Creates a Ledger container configured in the same way as the one this cluster starts, and
+   * connected to the same network and storage. It is not started. Use it to start another Ledger
+   * node, for example, with a different configuration after stopping the one of this cluster.
+   *
+   * @return A new Ledger container that is not started
+   */
+  @SuppressWarnings("resource")
+  public LedgerContainer createLedgerContainer() {
+    LedgerContainer ledger = new LedgerContainer(ledgerImage);
     ledger.withNetwork(getNetwork()).withNetworkAliases(LEDGER_NETWORK_ALIAS);
     ledger.withStorageConfig(getStorageConfig());
     ledger.withAuthenticationMethod(authenticationMethod);
@@ -103,9 +127,9 @@ public class LedgerTestCluster extends AbstractTestCluster {
     if (!defaultNamespaceContractExecutionEnabled) {
       ledger.withDefaultNamespaceContractExecutionDisabled();
     }
+    ledger.withDirectAssetAccessEnabled(directAssetAccessEnabled);
     ledger.withLogConsumer(new Slf4jLogConsumer(logger).withPrefix("ledger"));
-    ledger.start();
-    logger.info("Ledger container started on port {}", ledger.getPort());
+    return ledger;
   }
 
   private void createLedgerSchema() {

@@ -141,5 +141,19 @@
       "imported": "BOOLEAN"
     },
     "compaction-strategy": "STCS"
+  },
+  "scalar.config": {
+    "transaction": false,
+    "partition-key": [
+      "name"
+    ],
+    "clustering-key": [
+    ],
+    "columns": {
+      "name": "TEXT",
+      "value": "TEXT",
+      "updated_at": "BIGINT"
+    },
+    "compaction-strategy": "STCS"
   }
 }

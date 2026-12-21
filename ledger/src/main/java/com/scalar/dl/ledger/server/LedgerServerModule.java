@@ -6,6 +6,7 @@ import com.google.inject.Injector;
 import com.google.inject.Provides;
 import com.google.inject.Singleton;
 import com.scalar.dl.ledger.config.LedgerConfig;
+import com.scalar.dl.ledger.database.scalardb.LedgerConfigGuard;
 import com.scalar.dl.ledger.service.LedgerModule;
 import com.scalar.dl.ledger.service.LedgerService;
 import com.scalar.dl.ledger.service.LedgerValidationService;
@@ -23,6 +24,12 @@ public class LedgerServerModule extends AbstractModule {
   protected void configure() {
     bind(GateKeeper.class).in(Singleton.class);
     bind(CommonService.class).in(Singleton.class);
+  }
+
+  @Provides
+  @Singleton
+  LedgerConfigGuard provideLedgerConfigGuard() {
+    return injector.getInstance(LedgerConfigGuard.class);
   }
 
   @Provides
