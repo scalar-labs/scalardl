@@ -167,23 +167,33 @@ public class LedgerConfigGuard {
 
   private void createTableIfNotExists() {
     for (int attempt = 1; ; attempt++) {
+      Exception cause;
       try {
         storageAdmin.createTable(namespace, TABLE, TABLE_METADATA, true);
         return;
       } catch (ExecutionException e) {
-        // createTable() with ifNotExists checks the existence and then creates the table, which is
-        // not atomic. When another node starting at the same time is creating the table, this node
-        // fails, and the table might not exist yet because the other node has not finished. So
-        // retry until the table exists or this node creates it.
-        if (tableExists()) {
-          return;
+        cause = e;
+      } catch (IllegalArgumentException e) {
+        if (!isTableAlreadyExists(e)) {
+          throw e;
         }
-        if (attempt >= MAX_ATTEMPTS) {
-          throw new DatabaseException(LedgerError.CREATING_CONFIG_TABLE_FAILED, e, e.getMessage());
-        }
-        LOGGER.warn("Creating the {}.{} table failed. Retrying.", namespace, TABLE, e);
-        sleep(attempt);
+        cause = e;
       }
+      // createTable() with ifNotExists checks the existence and then creates the table, which is
+      // not atomic. When another node starting at the same time is creating the table, this node
+      // fails with an ExecutionException, or with an IllegalArgumentException saying that the
+      // table already exists when the other node has created it between the checks. In the former
+      // case, the table might not exist yet because the other node has not finished. So retry
+      // until the table exists or this node creates it.
+      if (tableExists()) {
+        return;
+      }
+      if (attempt >= MAX_ATTEMPTS) {
+        throw new DatabaseException(
+            LedgerError.CREATING_CONFIG_TABLE_FAILED, cause, cause.getMessage());
+      }
+      LOGGER.warn("Creating the {}.{} table failed. Retrying.", namespace, TABLE, cause);
+      sleep(attempt);
     }
   }
 
@@ -242,7 +252,14 @@ public class LedgerConfigGuard {
   }
 
   private boolean isTableNotFound(IllegalArgumentException e) {
-    return e.getMessage() != null
-        && e.getMessage().startsWith(CoreError.TABLE_NOT_FOUND.buildCode());
+    return hasErrorCode(e, CoreError.TABLE_NOT_FOUND);
+  }
+
+  private boolean isTableAlreadyExists(IllegalArgumentException e) {
+    return hasErrorCode(e, CoreError.TABLE_ALREADY_EXISTS);
+  }
+
+  private boolean hasErrorCode(IllegalArgumentException e, CoreError error) {
+    return e.getMessage() != null && e.getMessage().startsWith(error.buildCode());
   }
 }

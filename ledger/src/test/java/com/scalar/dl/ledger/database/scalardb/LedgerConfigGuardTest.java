@@ -176,6 +176,42 @@ public class LedgerConfigGuardTest {
   }
 
   @Test
+  public void check_EnabledAndAnotherNodeCreatedTableBetweenExistenceChecks_ShouldRecord()
+      throws Exception {
+    when(config.isDirectAssetAccessEnabled()).thenReturn(true);
+    when(storage.get(any())).thenThrow(tableNotFound());
+    // createTable() with ifNotExists checks the existence twice, and throws this exception when
+    // another node creates the table between the checks.
+    doThrow(
+            new IllegalArgumentException(
+                CoreError.TABLE_ALREADY_EXISTS.buildCode() + " the table already exists"))
+        .when(storageAdmin)
+        .createTable(anyString(), anyString(), any(TableMetadata.class), anyBoolean());
+    when(storageAdmin.tableExists(NAMESPACE, LedgerConfigGuard.TABLE)).thenReturn(true);
+
+    guard.check();
+
+    verify(storage).put(any(Put.class));
+  }
+
+  @Test
+  public void check_EnabledAndCreatingTableFailsWithOtherIllegalArgument_ShouldThrowIt()
+      throws Exception {
+    when(config.isDirectAssetAccessEnabled()).thenReturn(true);
+    when(storage.get(any())).thenThrow(tableNotFound());
+    IllegalArgumentException toThrow = new IllegalArgumentException("the namespace is missing");
+    doThrow(toThrow)
+        .when(storageAdmin)
+        .createTable(anyString(), anyString(), any(TableMetadata.class), anyBoolean());
+
+    assertThatThrownBy(() -> guard.check()).isSameAs(toThrow);
+    verify(storageAdmin, times(1))
+        .createTable(anyString(), anyString(), any(TableMetadata.class), anyBoolean());
+    verify(storageAdmin, never()).tableExists(anyString(), anyString());
+    verify(storage, never()).put(any(Put.class));
+  }
+
+  @Test
   public void check_EnabledAndCreatingTableFailsAndTableDoesNotExist_ShouldThrowDatabaseException()
       throws Exception {
     when(config.isDirectAssetAccessEnabled()).thenReturn(true);
