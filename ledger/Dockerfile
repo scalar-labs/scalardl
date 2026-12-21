@@ -2,7 +2,7 @@
 # - https://kubernetes.io/blog/2018/10/01/health-checking-grpc-servers-on-kubernetes/
 # You can confirm the digest with:
 #   docker buildx imagetools inspect ghcr.io/grpc-ecosystem/grpc-health-probe:<TAG>
-FROM ghcr.io/grpc-ecosystem/grpc-health-probe:v0.4.64@sha256:d2a1e6ee25c7c16a7b4f259a95b00cd1c0c55d005a873254d35a88f4fd4db491 AS grpc-health-probe
+FROM ghcr.io/grpc-ecosystem/grpc-health-probe:v0.4.65@sha256:f001ffa19b799e0e4b4e1f5aaffd01c0f5545cf154b72950e2099815970b4065 AS grpc-health-probe
 
 # You can see sha256 hash in the following page:
 # - https://hub.docker.com/_/busybox/tags
@@ -23,7 +23,7 @@ RUN tar -xzf /tmp/dockerize.tar.gz dockerize \
 # - https://github.com/orgs/scalar-labs/packages/container/package/jre21
 # You can confirm the digest with:
 #   docker buildx imagetools inspect ghcr.io/scalar-labs/jre21:<TAG>
-FROM ghcr.io/scalar-labs/jre21:21.0.13.1_2.202612010455@sha256:c70a77453dc718e5fc22192ea6e6f0e4b0172e1b3d11ad0d4f00fc72eb96a422
+FROM ghcr.io/scalar-labs/jre21:21.0.13.1_2.202612080839@sha256:1b252813381360cc8883efb4d1ed104647b1eea9639c3afbd8842570469f30af
 
 RUN groupadd -r --gid 201 scalar \
  && useradd -r --uid 201 -g scalar -s /usr/sbin/nologin scalar
