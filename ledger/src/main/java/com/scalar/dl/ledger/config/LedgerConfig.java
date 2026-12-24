@@ -278,7 +278,10 @@ public final class LedgerConfig implements ServerConfig, ServersHmacAuthenticata
    * <code>scalar.dl.ledger.direct_asset_access.enabled</code><br>
    * A flag to access asset table directly without going through asset_metadata (false by default).
    * This should be set to false for some databases such as Cassandra that incur multiple database
-   * lookups for scanning a clustering key with limit 1.
+   * lookups for scanning a clustering key with limit 1. Once this is set to true, it cannot be set
+   * back to false because the asset_metadata table is not maintained while it is enabled. The
+   * Ledger records that it has run with this enabled in the config table and refuses to start if
+   * this is set back to false.
    */
   public static final String DIRECT_ASSET_ACCESS_ENABLED = PREFIX + "direct_asset_access.enabled";
 

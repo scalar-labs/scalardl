@@ -105,6 +105,13 @@ CREATE TABLE IF NOT EXISTS scalar.namespace (
     PRIMARY KEY (partition_id, name)
 );
 
+CREATE TABLE IF NOT EXISTS scalar.config (
+    name text,
+    value text,
+    updated_at bigint,
+    PRIMARY KEY (name)
+);
+
 CREATE TABLE IF NOT EXISTS coordinator.state (
     tx_id text,
     tx_state int,

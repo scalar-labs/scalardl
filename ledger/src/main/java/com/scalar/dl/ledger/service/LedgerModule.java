@@ -36,6 +36,7 @@ import com.scalar.dl.ledger.database.NamespaceRegistry;
 import com.scalar.dl.ledger.database.SecretRegistry;
 import com.scalar.dl.ledger.database.TransactionManager;
 import com.scalar.dl.ledger.database.scalardb.DefaultTamperEvidentAssetComposer;
+import com.scalar.dl.ledger.database.scalardb.LedgerConfigGuard;
 import com.scalar.dl.ledger.database.scalardb.LedgerNamespaceRegistry;
 import com.scalar.dl.ledger.database.scalardb.ScalarCertificateRegistry;
 import com.scalar.dl.ledger.database.scalardb.ScalarContractRegistry;
@@ -87,6 +88,7 @@ public class LedgerModule extends AbstractModule {
     bind(NamespaceManager.class).in(Singleton.class);
     bind(NamespaceRegistry.class).to(LedgerNamespaceRegistry.class).in(Singleton.class);
     bind(ScalarNamespaceResolver.class).in(Singleton.class);
+    bind(LedgerConfigGuard.class).in(Singleton.class);
 
     // to manage the list of transaction and storage tables for a namespace in Ledger
     Multibinder<TableMetadataProvider> binder =

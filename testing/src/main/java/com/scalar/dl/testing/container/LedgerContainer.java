@@ -52,6 +52,7 @@ public class LedgerContainer extends GenericContainer<LedgerContainer> {
   private boolean nonPrivilegedPortFunctionRegistrationEnabled = false;
   private boolean transactionStatePurgeEnabled = false;
   private boolean defaultNamespaceContractExecutionEnabled = true;
+  private boolean directAssetAccessEnabled = false;
   private Map<String, String> namespaceCreationOptions = Collections.emptyMap();
 
   public LedgerContainer() {
@@ -156,6 +157,17 @@ public class LedgerContainer extends GenericContainer<LedgerContainer> {
   }
 
   /**
+   * Sets whether direct asset access is enabled.
+   *
+   * @param enabled Whether direct asset access is enabled
+   * @return This container instance
+   */
+  public LedgerContainer withDirectAssetAccessEnabled(boolean enabled) {
+    this.directAssetAccessEnabled = enabled;
+    return this;
+  }
+
+  /**
    * Sets the options passed to ScalarDB when the Ledger creates a namespace, such as {@code
    * no-scaling} for DynamoDB Local.
    *
@@ -221,6 +233,10 @@ public class LedgerContainer extends GenericContainer<LedgerContainer> {
     }
     if (!defaultNamespaceContractExecutionEnabled) {
       props.setProperty("scalar.dl.ledger.default_namespace_contract_execution.enabled", "false");
+    }
+
+    if (directAssetAccessEnabled) {
+      props.setProperty("scalar.dl.ledger.direct_asset_access.enabled", "true");
     }
 
     if (serversAuthenticationHmacSecretKey != null) {
