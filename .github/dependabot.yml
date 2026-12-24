@@ -40,6 +40,16 @@ updates:
       interval: "weekly"
 
   - package-ecosystem: "github-actions"
+    target-branch: "3.15"
+    groups:
+      actions on branch 3.15:
+        patterns:
+          - "*"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "github-actions"
     target-branch: "3.14"
     groups:
       actions on branch 3.14:
