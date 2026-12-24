@@ -11,8 +11,8 @@ FROM docker.io/busybox:1.36.1@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd
 # Install dockerize
 # You can confirm the checksum value in "checksums.txt" in:
 # - https://github.com/jwilder/dockerize/releases
-ARG DOCKERIZE_VERSION=v0.16.0
-ARG DOCKERIZE_SHA256=1c6d8cf10cfd764fbb58f4600b477bd4f90d65b5505fca2e3474f3176756f434
+ARG DOCKERIZE_VERSION=v0.17.1
+ARG DOCKERIZE_SHA256=9c2028b62f7504d9dca18734d9c2b04fa2b780def333ee3859a2b61c012a21ef
 ADD --checksum=sha256:${DOCKERIZE_SHA256} \
     "https://github.com/jwilder/dockerize/releases/download/${DOCKERIZE_VERSION}/dockerize-linux-amd64-${DOCKERIZE_VERSION}.tar.gz" \
     /tmp/dockerize.tar.gz
